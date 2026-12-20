@@ -19,6 +19,7 @@ class MainActivity : Activity() {
     private lateinit var accStatus: TextView
     private lateinit var notifStatus: TextView
     private lateinit var srcStatus: TextView
+    private lateinit var diagView: TextView
 
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
@@ -53,6 +54,18 @@ class MainActivity : Activity() {
         })
 
         srcStatus = label("", 14f); col.addView(srcStatus)
+        diagView = TextView(this).apply { textSize = 11f; setTextColor(Color.parseColor("#9E9E9E")); setTextIsSelectable(true) }
+        col.addView(diagView)
+        col.addView(Button(this).apply {
+            text = "Copiar diagnóstico"
+            setOnClickListener {
+                val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                val all = Prefs.source(this@MainActivity) + "\n" + Prefs.diag(this@MainActivity) +
+                    "\n--- itens da tela ---\n" + Prefs.dump(this@MainActivity)
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("diagnostico", all))
+                android.widget.Toast.makeText(this@MainActivity, "Diagnóstico copiado", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        })
 
         col.addView(Switch(this).apply {
             text = "Auto-next ligado"
@@ -114,5 +127,6 @@ class MainActivity : Activity() {
         paint(notifStatus, notif, "✅ Acesso a notificações liberado", "⚠️ Acesso a notificações pendente")
         srcStatus.text = "Detecção do fim do Short: ${Prefs.source(this)}"
         srcStatus.setTextColor(Color.parseColor("#BBBBBB"))
+        diagView.text = Prefs.diag(this).ifEmpty { "Diagnóstico: abra um Short e volte aqui." }
     }
 }

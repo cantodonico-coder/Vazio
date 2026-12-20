@@ -24,4 +24,10 @@ object Prefs {
     fun setSource(c: Context, v: String) {
         if (source(c) != v) sp(c).edit().putString("source", v).apply()
     }
+
+    /** diagnóstico detalhado (gravado pelo serviço a cada ~2 s nos Shorts) */
+    fun diag(c: Context) = sp(c).getString("diag", "") ?: ""
+    fun dump(c: Context) = sp(c).getString("dump", "") ?: ""
+    fun setDiag(c: Context, d: String, dump: String) =
+        sp(c).edit().putString("diag", d).putString("dump", dump).apply()
 }
