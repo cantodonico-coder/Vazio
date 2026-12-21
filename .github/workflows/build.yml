@@ -2,6 +2,7 @@ name: Gerar APK
 
 on:
   push:
+    paths: ['android/**', '.github/workflows/**']
   workflow_dispatch:
 
 permissions:

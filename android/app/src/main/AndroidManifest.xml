@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <queries>
+        <package android:name="com.google.android.youtube" />
+    </queries>
+
     <application
         android:label="Shorts Auto Next"
-        android:icon="@android:drawable/ic_media_ff"
+        android:icon="@drawable/ic_launcher"
         android:allowBackup="true">
 
         <activity

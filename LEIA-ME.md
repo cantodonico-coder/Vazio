@@ -1,5 +1,7 @@
 # Shorts Auto Next
 
+**Página de download para usuários:** https://cantodonico-coder.github.io/Vazio/
+
 ## PC — extensão (Chrome/Edge)
 1. Descompacte a pasta `extensao`
 2. Abra `chrome://extensions` (ou `edge://extensions`)

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shorts Auto Next — passe os Shorts sem tocar na tela</title>
+<meta name="description" content="App para Android que passa para o próximo YouTube Short sozinho, assim que o vídeo termina.">
+<link rel="icon" href="icon.svg">
+<style>
+  :root{--bg:#0e0e0e;--card:#1a1a1a;--line:#2a2a2a;--red:#e62117;--txt:#f2f2f2;--mut:#a3a3a3;--amb:#ffb300;--grn:#4caf50}
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--bg);color:var(--txt);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:720px;margin:0 auto;padding:28px 20px 60px}
+  header{text-align:center;padding:24px 0 8px}
+  header img{width:84px;height:84px}
+  h1{font-size:30px;line-height:1.15;margin:14px 0 8px;letter-spacing:-.5px}
+  .lead{color:var(--mut);font-size:17px;max-width:480px;margin:0 auto}
+  .cta{display:block;background:var(--red);color:#fff;text-decoration:none;text-align:center;font-weight:700;
+       font-size:19px;padding:18px;border-radius:40px;margin:26px auto 8px;max-width:420px;box-shadow:0 8px 24px #e6211740}
+  .cta:active{transform:scale(.98)}
+  .small{color:var(--mut);font-size:13px;text-align:center}
+  .qr{display:none;text-align:center;margin:24px 0 0}
+  .qr img{width:170px;background:#fff;padding:10px;border-radius:12px}
+  @media (min-width:800px){.qr{display:block}}
+  h2{font-size:22px;margin:44px 0 14px}
+  .step{display:flex;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0}
+  .n{flex:0 0 36px;height:36px;border-radius:50%;background:var(--red);font-weight:800;display:grid;place-items:center}
+  .step b{display:block;font-size:17px;margin-bottom:4px}
+  .step p{color:#d4d4d4;font-size:15px}
+  .phone{margin-top:12px;background:#f3f3f5;color:#111;border-radius:14px;padding:12px 14px;font-size:14px;max-width:300px}
+  .phone .row{background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;display:flex;justify-content:space-between;align-items:center}
+  .phone .grey{color:#9a9a9a}
+  .phone .dots{font-weight:900;letter-spacing:1px}
+  .sw{width:34px;height:20px;border-radius:12px;background:#3d6af2;position:relative}
+  .sw:after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff}
+  .hl{outline:3px solid var(--red);outline-offset:2px}
+  .warn{border-color:#5a4500;background:#1d1800}
+  .warn .n{background:var(--amb);color:#000}
+  details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:10px 0}
+  summary{cursor:pointer;font-weight:700}
+  details p{color:#d4d4d4;margin-top:8px;font-size:15px}
+  footer{color:var(--mut);font-size:13px;text-align:center;margin-top:48px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <img src="icon.svg" alt="">
+  <h1>Shorts Auto Next</h1>
+  <p class="lead">Passa para o próximo YouTube Short <strong>sozinho</strong>, assim que o vídeo termina. Sem corte no final, sem ver repetição.</p>
+  <a class="cta" href="https://github.com/cantodonico-coder/Vazio/releases/latest/download/ShortsAutoNext.apk">⬇ Baixar para Android</a>
+  <p class="small">Grátis · Android 7 ou mais novo · cerca de 5 MB</p>
+  <div class="qr"><img src="qr.svg" alt="QR code para abrir esta página no celular"><p class="small">Está no computador? Aponte a câmera do celular.</p></div>
+</header>
+
+<h2>Como instalar</h2>
+
+<div class="step"><div class="n">1</div><div>
+  <b>Baixe e abra o arquivo</b>
+  <p>Toque em “Baixar para Android”. Quando terminar, toque na notificação do download (ou abra em <em>Meus arquivos → Downloads</em>).</p>
+</div></div>
+
+<div class="step"><div class="n">2</div><div>
+  <b>Permita a instalação</b>
+  <p>O Android vai perguntar se pode instalar apps desta fonte. Toque em <strong>Configurações</strong>, ligue <strong>Permitir desta fonte</strong>, volte e toque em <strong>Instalar</strong>.</p>
+  <p class="small" style="text-align:left;margin-top:6px">Se aparecer um aviso do Play Protect, toque em “Mais detalhes” → “Instalar mesmo assim”. Isso acontece com qualquer app que não vem da Play Store.</p>
+</div></div>
+
+<div class="step"><div class="n">3</div><div>
+  <b>Abra o app e siga o assistente</b>
+  <p>Ele mostra cada passo na tela. O único passo importante é ligar a <strong>Acessibilidade</strong>:</p>
+  <div class="phone">
+    <div style="font-weight:700;margin-bottom:4px">Aplicativos instalados</div>
+    <div class="row hl"><span>Shorts Auto Next</span><span class="sw"></span></div>
+    <div class="row"><span>Visualização Guiada</span></div>
+  </div>
+</div></div>
+
+<div class="step warn"><div class="n">!</div><div>
+  <b>Apareceu “Acesso negado” ou o item está cinza?</b>
+  <p>É uma proteção do Android para apps baixados fora da Play Store. Para liberar:</p>
+  <p>1. Toque no item cinza e depois em <strong>Fechar</strong>.<br>
+     2. No app, toque em <strong>Liberar restrição</strong> (ou vá em <em>Configurações → Aplicativos → Shorts Auto Next</em>).<br>
+     3. Toque nos <strong>⋮</strong> no canto de cima e em <strong>Permitir configurações restritas</strong>.<br>
+     4. Volte e ligue a Acessibilidade de novo.</p>
+  <div class="phone">
+    <div class="row"><span style="font-weight:700">Informações do app</span><span class="dots hl">⋮</span></div>
+    <div class="row hl"><span>Permitir configurações restritas</span></div>
+  </div>
+</div></div>
+
+<div class="step"><div class="n">4</div><div>
+  <b>Pronto: abra os Shorts</b>
+  <p>No final do assistente, toque em <strong>Abrir YouTube Shorts</strong> e deixe tocar. Quando o vídeo acabar, o próximo vem sozinho.</p>
+</div></div>
+
+<h2>Dúvidas</h2>
+<details><summary>Parou de funcionar do nada</summary>
+  <p>Alguns celulares (principalmente Samsung) desligam apps para economizar bateria. Vá em <em>Configurações → Aplicativos → Shorts Auto Next → Bateria</em> e escolha <strong>Sem restrições</strong>. Depois confira se a Acessibilidade continua ligada.</p></details>
+<details><summary>Como desligar rápido?</summary>
+  <p>Abra o app e toque em <strong>Desligar</strong>. Ou puxe a barra de notificações, toque no lápis ✏️ e arraste o bloco <strong>Shorts Auto</strong> para os atalhos.</p></details>
+<details><summary>O app lê minhas mensagens ou senhas?</summary>
+  <p>Não. Ele só olha a tela do YouTube para saber o tempo do Short e faz o gesto de passar para o próximo. Não envia nada para a internet.</p></details>
+<details><summary>Tem limite de tempo?</summary>
+  <p>Tem, se você quiser: em <strong>Avançado</strong> dá para parar depois de X vídeos ou X minutos. Ao parar, o celular volta para a tela inicial.</p></details>
+<details><summary>Como atualizar?</summary>
+  <p>Baixe de novo por esta página e instale por cima. Não precisa desinstalar.</p></details>
+
+<footer>Shorts Auto Next · NicoShake Labs · não é um app oficial do YouTube</footer>
+</div>
+</body>
+</html>

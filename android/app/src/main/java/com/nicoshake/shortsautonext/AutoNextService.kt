@@ -120,7 +120,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
         if (SystemClock.elapsedRealtime() < settleUntil) return
 
         // ---- Fonte 1: MediaSession (posição) ----
-        if (media != null && media.pos >= 0) {
+        if (media != null && media.playing && media.pos >= 0) {
             if (media.title != null && lastTitle != null && media.title != lastTitle) {
                 // trocou de vídeo sem ser por nós: recomeça a contagem
                 lastPosMs = -1L; maxPosMs = 0L; mediaReads = 0
@@ -136,22 +136,22 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
             val looped = mediaReads > 3 && maxPosMs >= 2500 && pos < 1500 && lastPosMs - pos > 1500
             lastPosMs = pos
             if (pos > maxPosMs) maxPosMs = pos
-            if (nearEnd || looped) { scheduleNext(); return }
-            if (media.playing) return
+            if (nearEnd || looped) scheduleNext()
+            return
         }
 
         // ---- Fonte 2: barra / texto de tempo na tela ----
         if (screen.frac != null) {
             val f = screen.frac
             Prefs.setSource(this, "Tela: ${screen.how} ✅")
-            val ended = f >= 0.985f || (maxFrac > 0.6f && lastFrac > 0.6f && f < 0.15f)
+            val ended = f >= 0.985f || (maxFrac >= 0.5f && lastFrac >= 0.5f && f < 0.2f && lastFrac - f > 0.3f)
             lastFrac = f
             if (f > maxFrac) maxFrac = f
             if (ended) scheduleNext()
             return
         }
 
-        if (media == null) Prefs.setSource(this, "Nenhuma ❌ — veja o diagnóstico abaixo")
+        Prefs.setSource(this, "Nenhuma ❌ — veja Avançado → Diagnóstico")
     }
 
     private fun scheduleNext() {
@@ -248,6 +248,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
         var best: Float? = null
         var how = ""
         var anyRange: Float? = null
+        var sample = ""
         var anyRangeHow = ""
         var n = 0
         val dump = StringBuilder()
@@ -267,7 +268,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
                     else if (anyRange == null) { anyRange = f; anyRangeHow = "faixa ($id$cls)" }
                 }
                 if (best == null && desc.isNotEmpty() && (progressy || desc.contains(" de ") || desc.contains(" of ") || desc.contains("/"))) {
-                    parseFrac(desc)?.let { best = it; how = "texto de tempo" }
+                    parseFrac(desc)?.let { best = it; how = "texto de tempo"; sample = desc.take(50).replace('\n', ' ') }
                 }
                 if ((id.isNotEmpty() || r != null) && dump.length < 3500) {
                     dump.append(id.ifEmpty { "-" }).append(' ').append(cls)
@@ -280,7 +281,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
         }
         // faixa genérica (sem nome de barra) só aparece no diagnóstico, não decide nada
         val extra = if (best == null && anyRange != null) " · ${anyRangeHow} ${(anyRange!! * 100).toInt()}%" else ""
-        return Screen(best, how, n, dump.toString(), extra)
+        return Screen(best, how, n, dump.toString(), extra + (if (sample.isNotEmpty()) " · lido: \"$sample\"" else ""))
     }
 
     private fun maybeWriteDiag(media: Media?, screen: Screen) {
@@ -288,7 +289,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
         if (now - lastDiagAt < 2000) return
         lastDiagAt = now
         val txt = buildString {
-            append("v1.2 · Shorts na tela: sim\n")
+            append("v1.3 · Shorts na tela: sim\n")
             append("MediaSession: ").append(media?.info ?: "não encontrada").append('\n')
             append("  ").append(lastMediaError).append('\n')
             append("Tela: ").append(screen.frac?.let { "${(it * 100).toInt()}% via ${screen.how}" } ?: "sem barra/tempo")
