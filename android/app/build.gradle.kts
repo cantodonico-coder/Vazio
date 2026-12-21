@@ -11,8 +11,8 @@ android {
         applicationId = "com.nicoshake.shortsautonext"
         minSdk = 24
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "1.6"
     }
 
     // chave fixa: as próximas versões instalam por cima, sem desinstalar

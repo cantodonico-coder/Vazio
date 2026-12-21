@@ -50,6 +50,9 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
 
     // tela
     private var lastFrac = -1f
+    private var expectEndAt = 0L      // quando o Short deve acabar, pela duração lida
+    private var expectTotal = 0
+    private val log = ArrayDeque<String>()
     private var maxFrac = 0f
 
     private var lastDiagAt = 0L
@@ -81,7 +84,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
     private fun newShort() {
         shortStart = System.currentTimeMillis()
         lastPosMs = -1L; maxPosMs = 0L; lastTitle = null; mediaReads = 0
-        lastFrac = -1f; maxFrac = 0f
+        lastFrac = -1f; maxFrac = 0f; expectEndAt = 0L; expectTotal = 0
         pendingSwipe = false
         settleUntil = SystemClock.elapsedRealtime() + 2000
     }
@@ -150,10 +153,23 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
         if (screen.frac != null) {
             val f = screen.frac
             Prefs.setSource(this, "Tela: ${screen.how} ✅")
-            val ended = f >= 0.985f || (maxFrac >= 0.5f && lastFrac >= 0.5f && f < 0.2f && lastFrac - f > 0.3f)
+            val nowE = SystemClock.elapsedRealtime()
+            val tot = screen.total
+            // calcula quando o vídeo deve acabar (recalcula se mudou o vídeo ou o tempo voltou)
+            if (tot > 0 && (tot != expectTotal || expectEndAt == 0L || f < lastFrac - 0.3f)) {
+                expectTotal = tot
+                expectEndAt = nowE + ((1f - f) * tot * 1000).toLong()
+            }
+            val atEnd = f >= 0.985f
+            val looped = maxFrac >= 0.5f && lastFrac >= 0.5f && f < 0.2f && lastFrac - f > 0.3f
+            // reserva: o texto parou de atualizar, mas a duração do vídeo já passou
+            val overdue = expectEndAt > 0 && nowE > expectEndAt + 2500
             lastFrac = f
             if (f > maxFrac) maxFrac = f
-            if (ended) scheduleNext()
+            if (atEnd || looped || overdue) {
+                note(when { atEnd -> "fim (${(f * 100).toInt()}%)"; looped -> "repetiu"; else -> "fim pela duração (${tot}s)" })
+                scheduleNext()
+            }
             return
         }
 
@@ -197,10 +213,10 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
             .build()
         ignoreScrollUntil = System.currentTimeMillis() + 1500
         val ok = dispatchGesture(g, object : GestureResultCallback() {
-            override fun onCompleted(d: GestureDescription?) { newShort() }
-            override fun onCancelled(d: GestureDescription?) { pendingSwipe = false }
+            override fun onCompleted(d: GestureDescription?) { note("deslizou ✅"); newShort() }
+            override fun onCancelled(d: GestureDescription?) { note("gesto cancelado ❌"); pendingSwipe = false }
         }, null)
-        if (!ok) pendingSwipe = false
+        if (!ok) { note("gesto recusado ❌"); pendingSwipe = false }
     }
 
     // ---------- MediaSession ----------
@@ -235,7 +251,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
 
     // ---------- tela (acessibilidade) ----------
 
-    private data class Screen(val frac: Float?, val how: String, val nodes: Int, val dump: String, val extra: String)
+    private data class Screen(val frac: Float?, val how: String, val nodes: Int, val dump: String, val extra: String, val total: Int = 0)
 
     private val timeRx = Regex("""(\d{1,2}):(\d{2})(?::(\d{2}))?""")
     private val unitRx = Regex("""(\d+)\s*(horas?|hours?|minutos?|minutes?|min|segundos?|seconds?|seg|sec)\b""", RegexOption.IGNORE_CASE)
@@ -268,8 +284,10 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
         val cur = seconds(parts[0]) ?: return null
         val tot = seconds(parts[1]) ?: return null
         if (tot <= 0 || cur > tot) return null
+        parsedTotal = tot
         return cur.toFloat() / tot
     }
+    private var parsedTotal = 0
 
     private fun readScreen(): Screen {
         val roots = runCatching { windows.mapNotNull { it.root }.filter { it.packageName == yt } }.getOrNull()
@@ -278,6 +296,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
         var how = ""
         var anyRange: Float? = null
         var sample = ""
+        var total = 0
         var anyRangeHow = ""
         var n = 0
         val dump = StringBuilder()
@@ -286,10 +305,12 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
                 n++
                 val id = node.viewIdResourceName?.substringAfter(":id/") ?: ""
                 val cls = node.className?.toString()?.substringAfterLast('.') ?: ""
-                val desc = (node.contentDescription ?: node.text)?.toString() ?: ""
-                val r = node.rangeInfo
                 val progressy = id.contains("progress") || id.contains("seek") || id.contains("time_bar") ||
                     id.contains("scrub") || cls.contains("SeekBar") || cls.contains("ProgressBar")
+                // o Android guarda cópias da tela; força ler o valor atual do tempo
+                if (progressy || node.contentDescription != null) runCatching { node.refresh() }
+                val desc = (node.contentDescription ?: node.text)?.toString() ?: ""
+                val r = node.rangeInfo
 
                 if (r != null && r.max > r.min) {
                     val f = ((r.current - r.min) / (r.max - r.min)).coerceIn(0f, 1f)
@@ -297,7 +318,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
                     else if (anyRange == null) { anyRange = f; anyRangeHow = "faixa ($id$cls)" }
                 }
                 if (best == null && desc.isNotEmpty() && (progressy || desc.contains(" de ") || desc.contains(" of ") || desc.contains("/"))) {
-                    parseFrac(desc)?.let { best = it; how = "texto de tempo"; sample = desc.take(50).replace('\n', ' ') }
+                    parseFrac(desc)?.let { best = it; how = "texto de tempo"; total = parsedTotal; sample = desc.take(50).replace('\n', ' ') }
                 }
                 if ((id.isNotEmpty() || r != null) && dump.length < 3500) {
                     dump.append(id.ifEmpty { "-" }).append(' ').append(cls)
@@ -310,7 +331,12 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
         }
         // faixa genérica (sem nome de barra) só aparece no diagnóstico, não decide nada
         val extra = if (best == null && anyRange != null) " · ${anyRangeHow} ${(anyRange!! * 100).toInt()}%" else ""
-        return Screen(best, how, n, dump.toString(), extra + (if (sample.isNotEmpty()) " · lido: \"$sample\"" else ""))
+        return Screen(best, how, n, dump.toString(), extra + (if (sample.isNotEmpty()) " · lido: \"$sample\"" else ""), total)
+    }
+
+    private fun note(t: String) {
+        val hm = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
+        log.addLast("$hm $t"); while (log.size > 8) log.removeFirst()
     }
 
     private fun maybeWriteDiag(media: Media?, screen: Screen) {
@@ -318,11 +344,14 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
         if (now - lastDiagAt < 2000) return
         lastDiagAt = now
         val txt = buildString {
-            append("v1.5 · Shorts na tela: sim · janela ${ytBounds.width()}x${ytBounds.height()}\n")
+            append("v1.6 · Shorts na tela: sim · janela ${ytBounds.width()}x${ytBounds.height()}\n")
             append("MediaSession: ").append(media?.info ?: "não encontrada").append('\n')
             append("  ").append(lastMediaError).append('\n')
             append("Tela: ").append(screen.frac?.let { "${(it * 100).toInt()}% via ${screen.how}" } ?: "sem barra/tempo")
             append(screen.extra).append(" · ${screen.nodes} itens lidos")
+            if (expectEndAt > 0) append("\nFim previsto em ${((expectEndAt - SystemClock.elapsedRealtime()) / 1000)}s")
+            val hm = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
+            append("\nDiagnóstico de $hm · últimos eventos:\n").append(if (log.isEmpty()) "(nenhum)" else log.joinToString("\n"))
         }
         Prefs.setDiag(this, txt, screen.dump)
     }
