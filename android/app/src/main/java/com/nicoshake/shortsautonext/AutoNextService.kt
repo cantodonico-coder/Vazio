@@ -5,6 +5,7 @@ import android.accessibilityservice.GestureDescription
 import android.content.ComponentName
 import android.content.SharedPreferences
 import android.graphics.Path
+import android.graphics.Rect
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -36,6 +37,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
     private var sessionStart = 0L
     private var count = 0
     private var pendingSwipe = false
+    private val ytBounds = Rect()
     private var pendingSince = 0L
     private var ignoreScrollUntil = 0L
     private var settleUntil = 0L
@@ -99,8 +101,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
     }
 
     private fun tick() {
-        val root = rootInActiveWindow
-        onShorts = root != null && root.packageName == yt && isShortsScreen(root)
+        onShorts = findShortsWindow()
         if (!onShorts) return
 
         val media = readMedia()
@@ -182,11 +183,14 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
     }
 
     private fun swipeUp() {
+        // desliza dentro da janela do YouTube (tela cheia, pop-up ou tela dividida)
         val dm = resources.displayMetrics
-        val x = dm.widthPixels * 0.5f
+        val b = if (ytBounds.width() > 0 && ytBounds.height() > 0) Rect(ytBounds)
+                else Rect(0, 0, dm.widthPixels, dm.heightPixels)
+        val x = b.exactCenterX()
         val path = Path().apply {
-            moveTo(x, dm.heightPixels * 0.72f)
-            lineTo(x, dm.heightPixels * 0.28f)
+            moveTo(x, b.top + b.height() * 0.72f)
+            lineTo(x, b.top + b.height() * 0.28f)
         }
         val g = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, 220))
@@ -314,13 +318,31 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
         if (now - lastDiagAt < 2000) return
         lastDiagAt = now
         val txt = buildString {
-            append("v1.4 · Shorts na tela: sim\n")
+            append("v1.5 · Shorts na tela: sim · janela ${ytBounds.width()}x${ytBounds.height()}\n")
             append("MediaSession: ").append(media?.info ?: "não encontrada").append('\n')
             append("  ").append(lastMediaError).append('\n')
             append("Tela: ").append(screen.frac?.let { "${(it * 100).toInt()}% via ${screen.how}" } ?: "sem barra/tempo")
             append(screen.extra).append(" · ${screen.nodes} itens lidos")
         }
         Prefs.setDiag(this, txt, screen.dump)
+    }
+
+    /** acha a janela do YouTube com Shorts, mesmo que não esteja em foco (pop-up / tela dividida) */
+    private fun findShortsWindow(): Boolean {
+        val ws = runCatching { windows }.getOrNull().orEmpty()
+        for (w in ws) {
+            val r = w.root ?: continue
+            if (r.packageName == yt && isShortsScreen(r)) {
+                w.getBoundsInScreen(ytBounds)
+                return true
+            }
+        }
+        val r = rootInActiveWindow ?: return false
+        if (r.packageName == yt && isShortsScreen(r)) {
+            r.getBoundsInScreen(ytBounds)
+            return true
+        }
+        return false
     }
 
     private fun isShortsScreen(root: AccessibilityNodeInfo): Boolean {
