@@ -36,6 +36,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
     private var sessionStart = 0L
     private var count = 0
     private var pendingSwipe = false
+    private var pendingSince = 0L
     private var ignoreScrollUntil = 0L
     private var settleUntil = 0L
 
@@ -106,6 +107,10 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
         val screen = readScreen()
         maybeWriteDiag(media, screen)
 
+        // segurança: se o gesto ficou "pendurado", libera de novo
+        if (pendingSwipe && SystemClock.elapsedRealtime() - pendingSince > 4000 + (Prefs.delay(this) * 1000).toLong()) {
+            pendingSwipe = false; lastFrac = -1f; maxFrac = 0f
+        }
         if (!Prefs.enabled(this) || pendingSwipe) return
 
         val now = System.currentTimeMillis()
@@ -156,6 +161,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
 
     private fun scheduleNext() {
         pendingSwipe = true
+        pendingSince = SystemClock.elapsedRealtime()
         val delayMs = (Prefs.delay(this) * 1000).toLong()
         h.postDelayed({
             if (!Prefs.enabled(this) || !onShorts) { pendingSwipe = false; return@postDelayed }
@@ -227,17 +233,36 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
 
     private data class Screen(val frac: Float?, val how: String, val nodes: Int, val dump: String, val extra: String)
 
-    private val timeRx = Regex("""(\d{1,2}):(\d{2})""")
-    private val secRx = Regex("""(?:(\d+)\s*(?:minutos?|minutes?|min)\s*(?:e|and|,)?\s*)?(\d+)\s*(?:segundos?|seconds?)""", RegexOption.IGNORE_CASE)
+    private val timeRx = Regex("""(\d{1,2}):(\d{2})(?::(\d{2}))?""")
+    private val unitRx = Regex("""(\d+)\s*(horas?|hours?|minutos?|minutes?|min|segundos?|seconds?|seg|sec)\b""", RegexOption.IGNORE_CASE)
+    private val splitRx = Regex("""\s(?:de|of)\s|/""", RegexOption.IGNORE_CASE)
 
-    /** extrai "atual de total" de um texto como "0:12 de 0:30" ou "12 segundos de 30 segundos" */
+    /** segundos de um trecho como "1 minuto 2 segundos", "1 minuto", "1:02" */
+    private fun seconds(part: String): Int? {
+        timeRx.find(part)?.let { m ->
+            val a = m.groupValues[1].toInt(); val b = m.groupValues[2].toInt(); val c = m.groupValues[3].toIntOrNull()
+            return if (c != null) a * 3600 + b * 60 + c else a * 60 + b
+        }
+        var total = 0; var found = false
+        for (m in unitRx.findAll(part)) {
+            found = true
+            val v = m.groupValues[1].toInt()
+            val u = m.groupValues[2].lowercase()
+            total += when {
+                u.startsWith("h") -> v * 3600
+                u.startsWith("min") -> v * 60
+                else -> v
+            }
+        }
+        return if (found) total else null
+    }
+
+    /** "atual de total" → fração. Ex.: "0 minutos 32 segundos de 1 minuto", "0:12 / 0:30" */
     private fun parseFrac(s: String): Float? {
-        val a = timeRx.findAll(s).map { it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }.toList()
-        val b = if (a.size >= 2) a else secRx.findAll(s).map {
-            (it.groupValues[1].toIntOrNull() ?: 0) * 60 + it.groupValues[2].toInt()
-        }.toList()
-        if (b.size < 2) return null
-        val cur = b[0]; val tot = b[1]
+        val parts = s.split(splitRx)
+        if (parts.size < 2) return null
+        val cur = seconds(parts[0]) ?: return null
+        val tot = seconds(parts[1]) ?: return null
         if (tot <= 0 || cur > tot) return null
         return cur.toFloat() / tot
     }
@@ -289,7 +314,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
         if (now - lastDiagAt < 2000) return
         lastDiagAt = now
         val txt = buildString {
-            append("v1.3 · Shorts na tela: sim\n")
+            append("v1.4 · Shorts na tela: sim\n")
             append("MediaSession: ").append(media?.info ?: "não encontrada").append('\n')
             append("  ").append(lastMediaError).append('\n')
             append("Tela: ").append(screen.frac?.let { "${(it * 100).toInt()}% via ${screen.how}" } ?: "sem barra/tempo")
