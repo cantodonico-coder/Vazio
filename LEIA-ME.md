@@ -24,9 +24,23 @@ Instalar e usar:
    - Android 13+: se aparecer "configuração restrita", vá em Configurações → Apps → Shorts Auto Next → ⋮ → *Permitir configurações restritas*
 3. Abra os Shorts no YouTube → botão vermelho flutuante (toque = liga/desliga)
 
-Como detecta o fim do Short (v1.2):
-- MediaSession do YouTube (precisa do "acesso a notificações"): passa no fim do vídeo ou quando o tempo volta ao começo (= repetiu)
-- Se não houver MediaSession: lê a barra de progresso ou o texto de tempo na tela
-- Sem tempo fixo. A tela do app mostra o diagnóstico e tem o botão "Copiar diagnóstico"
+## Características (v1.5)
+- Passa para o próximo Short quando o vídeo termina (lê o tempo na tela; sem tempo fixo)
+- Assistente na primeira abertura: só a Acessibilidade é obrigatória (com ajuda para "configuração restrita")
+- Tela simples (Ligar/Desligar, Abrir Shorts) + **Avançado**: espera entre vídeos, pular Shorts longos, parar após N vídeos/minutos, diagnóstico copiável
+- Bloco nas Configurações Rápidas para ligar/desligar
+- Funciona em tela cheia e tela dividida (acha a janela do YouTube e desliza dentro dela)
+- APK com chave fixa: atualizações instalam por cima
+- Sem anúncios, não envia nada para a internet
+
+## Limitações conhecidas
+- **Janela pop-up pequena:** o YouTube esconde o tempo do vídeo, então o app não sabe quando o Short termina e não passa. Use tela cheia ou tela dividida.
+- Lê o tempo em português, espanhol e inglês (outros idiomas do YouTube podem falhar)
+- Mudanças na tela dos Shorts em atualizações do YouTube podem exigir ajuste
+- Apps instalados fora da Play Store pedem "Permitir configurações restritas" (Android 13+)
+- Só YouTube Shorts (não TikTok/Reels). Não existe versão para iPhone
+
+Como detecta o fim do Short:
+- Lê o texto de tempo da barra dos Shorts (ex.: "0 minutos 32 segundos de 1 minuto 2 segundos") e passa no fim ou quando o vídeo volta ao começo
+- Reserva opcional: MediaSession do YouTube (acesso a notificações, em Avançado)
 - Ao bater limite de vídeos/minutos: desliga e volta para a tela inicial
-- A partir da v1.2 o APK usa chave fixa: as próximas versões instalam por cima
