@@ -155,13 +155,23 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
             Prefs.setSource(this, "Tela: ${screen.how} ✅")
             val nowE = SystemClock.elapsedRealtime()
             val tot = screen.total
-            // calcula quando o vídeo deve acabar (recalcula se mudou o vídeo ou o tempo voltou)
-            if (tot > 0 && (tot != expectTotal || expectEndAt == 0L || f < lastFrac - 0.3f)) {
+            // tempo voltou para trás: ou o Short repetiu (estava no finalzinho)
+            // ou você passou para outro Short com o dedo (estava no meio) → recomeça a contagem
+            val dropped = lastFrac >= 0f && f < lastFrac - 0.001f   // o tempo só anda para frente, a não ser que repita ou troque de vídeo
+            val tempoAntes = if (expectTotal > 0) expectTotal else tot
+            val faltavaSeg = if (lastFrac >= 0f && tempoAntes > 0) (1f - lastFrac) * tempoAntes else 99f
+            val looped = dropped && f < 0.2f && faltavaSeg <= 2.5f && (tot == 0 || tot == expectTotal)
+            if (tot > 0 && tot != expectTotal && expectTotal > 0 && !looped) {
+                // outro vídeo (duração diferente): passou com o dedo
+                note("você passou (novo Short de ${tot}s)"); maxFrac = 0f; lastFrac = -1f; expectEndAt = 0L
+            } else if (dropped && !looped) {
+                note("você passou ou voltou o vídeo"); maxFrac = 0f; lastFrac = -1f; expectEndAt = 0L
+            }
+            if (tot > 0 && (tot != expectTotal || expectEndAt == 0L)) {
                 expectTotal = tot
                 expectEndAt = nowE + ((1f - f) * tot * 1000).toLong()
             }
             val atEnd = f >= 0.985f
-            val looped = maxFrac >= 0.5f && lastFrac >= 0.5f && f < 0.2f && lastFrac - f > 0.3f
             // reserva: o texto parou de atualizar, mas a duração do vídeo já passou
             val overdue = expectEndAt > 0 && nowE > expectEndAt + 2500
             lastFrac = f
@@ -344,7 +354,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
         if (now - lastDiagAt < 2000) return
         lastDiagAt = now
         val txt = buildString {
-            append("v1.6 · Shorts na tela: sim · janela ${ytBounds.width()}x${ytBounds.height()}\n")
+            append("v1.7 · Shorts na tela: sim · janela ${ytBounds.width()}x${ytBounds.height()}\n")
             append("MediaSession: ").append(media?.info ?: "não encontrada").append('\n')
             append("  ").append(lastMediaError).append('\n')
             append("Tela: ").append(screen.frac?.let { "${(it * 100).toInt()}% via ${screen.how}" } ?: "sem barra/tempo")
