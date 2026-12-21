@@ -19,6 +19,12 @@ object Prefs {
     /** parar após N minutos (0 = sem limite) */
     fun stopMinutes(c: Context) = sp(c).getInt("stopMinutes", 0)
 
+    /** tocar sozinho em "Pular anúncio" nos vídeos do YouTube */
+    fun skipAds(c: Context) = sp(c).getBoolean("skipAds", true)
+    fun setSkipAds(c: Context, v: Boolean) = sp(c).edit().putBoolean("skipAds", v).apply()
+    fun adsSkipped(c: Context) = sp(c).getInt("adsSkipped", 0)
+    fun addAdSkipped(c: Context) = sp(c).edit().putInt("adsSkipped", adsSkipped(c) + 1).apply()
+
     /** diagnóstico: de onde o serviço está lendo o tempo do Short */
     fun source(c: Context) = sp(c).getString("source", "—") ?: "—"
     fun setSource(c: Context, v: String) {

@@ -104,6 +104,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
     }
 
     private fun tick() {
+        if (Prefs.skipAds(this)) runCatching { trySkipAd() }
         onShorts = findShortsWindow()
         if (!onShorts) return
 
@@ -354,7 +355,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
         if (now - lastDiagAt < 2000) return
         lastDiagAt = now
         val txt = buildString {
-            append("v1.7 · Shorts na tela: sim · janela ${ytBounds.width()}x${ytBounds.height()}\n")
+            append("v1.8 · Shorts na tela: sim · janela ${ytBounds.width()}x${ytBounds.height()}\n")
             append("MediaSession: ").append(media?.info ?: "não encontrada").append('\n')
             append("  ").append(lastMediaError).append('\n')
             append("Tela: ").append(screen.frac?.let { "${(it * 100).toInt()}% via ${screen.how}" } ?: "sem barra/tempo")
@@ -364,6 +365,52 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
             append("\nDiagnóstico de $hm · últimos eventos:\n").append(if (log.isEmpty()) "(nenhum)" else log.joinToString("\n"))
         }
         Prefs.setDiag(this, txt, screen.dump)
+    }
+
+    // ---------- Pular anúncio (vídeos normais do YouTube) ----------
+
+    private var lastAdScan = 0L
+    private var lastAdClick = 0L
+    private val skipIds = listOf("skip_ad_button", "skip_ad", "ad_skip", "modern_skip_ad", "skip_button")
+    private val skipWords = listOf("pular anúncio", "pular anúncios", "pular anuncio", "skip ad", "skip ads",
+        "saltar anuncio", "saltar anuncios", "omitir anuncio", "omitir anuncios", "omitir anúncio")
+
+    /** Toca no botão "Pular anúncio" que o próprio YouTube mostra. Anúncio sem botão não é mexido. */
+    private fun trySkipAd() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastAdScan < 500 || now - lastAdClick < 2500) return
+        lastAdScan = now
+        val roots = runCatching { windows.mapNotNull { it.root }.filter { it.packageName == yt } }.getOrNull().orEmpty()
+        for (root in roots) {
+            var target: AccessibilityNodeInfo? = null
+            walk(root, 1500) { n ->
+                val id = n.viewIdResourceName?.substringAfter(":id/") ?: ""
+                val txt = ((n.text ?: n.contentDescription)?.toString() ?: "").trim().lowercase()
+                val byId = skipIds.any { id.contains(it) }
+                val byText = txt.isNotEmpty() && txt.length < 40 && skipWords.any { txt.startsWith(it) }
+                if ((byId || byText) && n.isVisibleToUser) target = n
+                target != null
+            }
+            val t = target ?: continue
+            // sobe até achar algo clicável
+            var c: AccessibilityNodeInfo? = t
+            while (c != null && !c.isClickable) c = c.parent
+            val ok = c?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true || tapOn(t)
+            if (ok) {
+                lastAdClick = now
+                Prefs.addAdSkipped(this)
+                note("pulou anúncio ⏩")
+            }
+            return
+        }
+    }
+
+    private fun tapOn(n: AccessibilityNodeInfo): Boolean {
+        val r = Rect(); n.getBoundsInScreen(r)
+        if (r.width() <= 0 || r.height() <= 0) return false
+        val p = Path().apply { moveTo(r.exactCenterX(), r.exactCenterY()) }
+        val g = GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(p, 0, 60)).build()
+        return dispatchGesture(g, null, null)
     }
 
     /** acha a janela do YouTube com Shorts, mesmo que não esteja em foco (pop-up / tela dividida) */

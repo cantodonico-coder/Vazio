@@ -24,11 +24,12 @@ Instalar e usar:
    - Android 13+: se aparecer "configuração restrita", vá em Configurações → Apps → Shorts Auto Next → ⋮ → *Permitir configurações restritas*
 3. Abra os Shorts no YouTube → botão vermelho flutuante (toque = liga/desliga)
 
-## Características (v1.7)
+## Características (v1.8)
 - Passa para o próximo Short quando o vídeo termina (lê o tempo na tela; sem tempo fixo). Se o texto do tempo parar de atualizar, usa a duração lida do próprio vídeo como reserva
 - Assistente na primeira abertura: só a Acessibilidade é obrigatória (com ajuda para "configuração restrita")
 - Tela simples (Ligar/Desligar, Abrir Shorts) + **Avançado**: espera entre vídeos, pular Shorts longos, parar após N vídeos/minutos, diagnóstico copiável
 - Bloco nas Configurações Rápidas para ligar/desligar
+- **Pular anúncio:** nos vídeos do YouTube, toca sozinho no botão "Pular anúncio" quando ele aparece (liga/desliga próprio, conta quantos pulou). Anúncio sem botão não é mexido
 - Se você passar um Short com o dedo antes do fim, o app percebe e não passa o próximo junto
 - Funciona em tela cheia e tela dividida (acha a janela do YouTube e desliza dentro dela)
 - APK com chave fixa: atualizações instalam por cima

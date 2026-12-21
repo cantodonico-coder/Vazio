@@ -78,7 +78,7 @@ class MainActivity : Activity() {
         step = null,
         icon = "⏭",
         title = "Shorts Auto Next",
-        body = "Passa para o próximo Short sozinho, assim que o vídeo termina.\n\nA configuração leva 1 minuto.",
+        body = "Passa para o próximo Short sozinho, assim que o vídeo termina. E nos vídeos do YouTube toca sozinho em \"Pular anúncio\".\n\nA configuração leva 1 minuto.",
     ) {
         addView(bigButton("Começar", red) { setFlag("welcomed"); render() })
     }
@@ -180,6 +180,17 @@ class MainActivity : Activity() {
         })
 
         col.addView(bigButton("Abrir YouTube Shorts", red) { openShorts() })
+
+        // pular anúncio
+        val ads = Prefs.skipAds(this)
+        col.addView(box(if (ads) green else muted) {
+            addView(text("⏩ Pular anúncio: " + (if (ads) "ligado" else "desligado"), 17f, if (ads) green else muted, bold = true))
+            addView(text("Nos vídeos do YouTube, toca sozinho em \"Pular anúncio\" quando o botão aparece. Anúncio sem botão não é mexido." +
+                (if (Prefs.adsSkipped(this@MainActivity) > 0) "\nAnúncios pulados: ${Prefs.adsSkipped(this@MainActivity)}" else ""), 13f, Color.parseColor("#DDDDDD")))
+            addView(bigButton(if (ads) "Desligar pular anúncio" else "Ligar pular anúncio", Color.parseColor("#3A3A3A")) {
+                Prefs.setSkipAds(this@MainActivity, !ads); render()
+            })
+        })
         col.addView(text("Dica: para ligar/desligar sem abrir o app, puxe a barra de notificações → ✏️ editar → arraste o bloco \"Shorts Auto\".", 13f, muted))
 
         // avançado
