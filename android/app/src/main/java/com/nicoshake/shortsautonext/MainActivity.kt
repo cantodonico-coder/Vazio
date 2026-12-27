@@ -42,7 +42,7 @@ class MainActivity : Activity() {
     private var advancedOpen = false
 
     private val BANK_TIP = "Atalho mais rápido: Configurações → Acessibilidade → Configurações avançadas → " +
-        "atalho das teclas de volume → escolha Shorts Auto Next. Depois é só segurar volume + e volume − por 3 segundos para ligar ou desligar.
+        "atalho das teclas de volume → escolha Shorts Auto Next. Depois é só segurar volume + e volume − por 3 segundos para ligar ou desligar."
 
     override fun onResume() {
         super.onResume()
