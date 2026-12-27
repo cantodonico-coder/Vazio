@@ -41,6 +41,9 @@ class MainActivity : Activity() {
 
     private var advancedOpen = false
 
+    private val BANK_TIP = "Atalho mais rápido: Configurações → Acessibilidade → Configurações avançadas → " +
+        "atalho das teclas de volume → escolha Shorts Auto Next. Depois é só segurar volume + e volume − por 3 segundos para ligar ou desligar.
+
     override fun onResume() {
         super.onResume()
         render()
@@ -85,6 +88,7 @@ class MainActivity : Activity() {
 
     private fun stepAccessibility() {
         val tried = flag("accTried")
+        if (flag("setupDone")) { stepReactivate(); return }
         page(
             step = "Passo 1 de 2",
             icon = "♿",
@@ -123,6 +127,18 @@ class MainActivity : Activity() {
                 })
             }
         }
+    }
+
+    /** já configurado, mas desligado (ex.: para usar o app do banco) */
+    private fun stepReactivate() = page(
+        step = null,
+        icon = "⏸",
+        title = "App desligado",
+        body = "Ligue de novo quando terminar de usar o app do banco.",
+    ) {
+        addView(bigButton("Ligar de novo", red) { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+        addView(instructions("Na tela que abrir: \"Aplicativos instalados\" → Shorts Auto Next → ligar."))
+        addView(text(BANK_TIP, 13f, muted))
     }
 
     private fun stepBattery() = page(
@@ -190,6 +206,18 @@ class MainActivity : Activity() {
             addView(bigButton(if (ads) "Desligar pular anúncio" else "Ligar pular anúncio", Color.parseColor("#3A3A3A")) {
                 Prefs.setSkipAds(this@MainActivity, !ads); render()
             })
+        })
+        // apps de banco (Nubank etc.) bloqueiam com a Acessibilidade ligada
+        col.addView(box(Color.parseColor("#3A3A3A")) {
+            addView(text("🏦 Vai usar o app do banco?", 17f, Color.WHITE, bold = true))
+            addView(text("Apps de banco (Nubank e outros) bloqueiam o acesso quando um app baixado fora da Play Store usa a Acessibilidade. " +
+                "É uma proteção contra golpes. Desligue antes e ligue de novo depois.", 13f, Color.parseColor("#DDDDDD")))
+            addView(bigButton("Desligar para usar o banco", Color.parseColor("#3A3A3A")) {
+                Prefs.sp(this@MainActivity).edit().putBoolean("disableNow", true).apply()
+                Toast.makeText(this@MainActivity, "Desligado. Pode abrir o banco.", Toast.LENGTH_LONG).show()
+                window.decorView.postDelayed({ render() }, 800)
+            })
+            addView(text(BANK_TIP, 12f, muted))
         })
         col.addView(text("Dica: para ligar/desligar sem abrir o app, puxe a barra de notificações → ✏️ editar → arraste o bloco \"Shorts Auto\".", 13f, muted))
 

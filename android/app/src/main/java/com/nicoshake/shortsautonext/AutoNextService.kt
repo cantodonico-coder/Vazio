@@ -73,6 +73,11 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
 
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) {
         if (key == "enabled" && Prefs.enabled(this)) resetSession()
+        // "Desligar para usar o banco": o próprio serviço se desliga (apps de banco bloqueiam com ele ligado)
+        if (key == "disableNow" && Prefs.sp(this).getBoolean("disableNow", false)) {
+            Prefs.sp(this).edit().putBoolean("disableNow", false).apply()
+            disableSelf()
+        }
     }
 
     private fun resetSession() {
@@ -355,7 +360,7 @@ class AutoNextService : AccessibilityService(), SharedPreferences.OnSharedPrefer
         if (now - lastDiagAt < 2000) return
         lastDiagAt = now
         val txt = buildString {
-            append("v1.8 · Shorts na tela: sim · janela ${ytBounds.width()}x${ytBounds.height()}\n")
+            append("v1.9 · Shorts na tela: sim · janela ${ytBounds.width()}x${ytBounds.height()}\n")
             append("MediaSession: ").append(media?.info ?: "não encontrada").append('\n')
             append("  ").append(lastMediaError).append('\n')
             append("Tela: ").append(screen.frac?.let { "${(it * 100).toInt()}% via ${screen.how}" } ?: "sem barra/tempo")

@@ -24,11 +24,12 @@ Instalar e usar:
    - Android 13+: se aparecer "configuração restrita", vá em Configurações → Apps → Shorts Auto Next → ⋮ → *Permitir configurações restritas*
 3. Abra os Shorts no YouTube → botão vermelho flutuante (toque = liga/desliga)
 
-## Características (v1.8)
+## Características (v1.9)
 - Passa para o próximo Short quando o vídeo termina (lê o tempo na tela; sem tempo fixo). Se o texto do tempo parar de atualizar, usa a duração lida do próprio vídeo como reserva
 - Assistente na primeira abertura: só a Acessibilidade é obrigatória (com ajuda para "configuração restrita")
 - Tela simples (Ligar/Desligar, Abrir Shorts) + **Avançado**: espera entre vídeos, pular Shorts longos, parar após N vídeos/minutos, diagnóstico copiável
 - Bloco nas Configurações Rápidas para ligar/desligar
+- Botão **"Desligar para usar o banco"** (o serviço se desliga sozinho) e tela "Ligar de novo"
 - **Pular anúncio:** nos vídeos do YouTube, toca sozinho no botão "Pular anúncio" quando ele aparece (liga/desliga próprio, conta quantos pulou). Anúncio sem botão não é mexido
 - Se você passar um Short com o dedo antes do fim, o app percebe e não passa o próximo junto
 - Funciona em tela cheia e tela dividida (acha a janela do YouTube e desliza dentro dela)
@@ -36,6 +37,7 @@ Instalar e usar:
 - Sem anúncios, não envia nada para a internet
 
 ## Limitações conhecidas
+- **Apps de banco (Nubank e outros)** bloqueiam o acesso enquanto um app de fora da Play Store usa a Acessibilidade (proteção contra golpes). Desligue o app antes de abrir o banco; o atalho das teclas de volume do Android facilita
 - **Janela pop-up pequena:** o YouTube esconde o tempo do vídeo, então o app não sabe quando o Short termina e não passa. Use tela cheia ou tela dividida.
 - Lê o tempo em português, espanhol e inglês (outros idiomas do YouTube podem falhar)
 - Mudanças na tela dos Shorts em atualizações do YouTube podem exigir ajuste
